@@ -2362,6 +2362,47 @@ function scope(target: TargetElement, options: ParsedOptions, originalOptions: O
             to = options.spectrum.xVal[0];
         }
 
+        // When the handles are fixed to each other, move the whole range so the distance between
+        // the handles is preserved (#1308). Without this the fixed margin rejects every move.
+        if (options.events.fixed && scope_HandleNumbers.length > 1) {
+            const lowest = Math.min.apply(null, scope_Values);
+            const highest = Math.max.apply(null, scope_Values);
+            const minValue = options.spectrum.xVal[0];
+            const maxValue = options.spectrum.xVal[options.spectrum.xVal.length - 1];
+            let shift = to - scope_Values[handleNumber];
+
+            if (shift < 0) {
+                shift = Math.max(shift, minValue - lowest);
+            } else {
+                shift = Math.min(shift, maxValue - highest);
+            }
+
+            if (shift === 0) {
+                return false;
+            }
+
+            const targets = scope_Values.map(function (value: number): number {
+                return value + shift;
+            });
+
+            // Move the leading handle first so the fixed margin never blocks the range.
+            const order =
+                shift > 0 ? scope_HandleNumbers.slice().reverse() : scope_HandleNumbers.slice();
+
+            order.forEach(function (handleIndex: number): void {
+                setHandle(handleIndex, scope_Spectrum.toStepping(targets[handleIndex]), true, true);
+            });
+
+            scope_HandleNumbers.forEach(function (handleIndex: number): void {
+                fireEvent("slide", handleIndex);
+                fireEvent("update", handleIndex);
+                fireEvent("change", handleIndex);
+                fireEvent("set", handleIndex);
+            });
+
+            return false;
+        }
+
         setHandle(handleNumber, scope_Spectrum.toStepping(to), true, true);
 
         fireEvent("slide", handleNumber);
