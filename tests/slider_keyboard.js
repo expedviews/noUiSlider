@@ -139,3 +139,50 @@ QUnit.test("Keyboard support", function (assert) {
     pageUp(handle0);
     assert.deepEqual(slider.noUiSlider.get(), '5.00');
 });
+
+QUnit.test("Keyboard support on a fixed slider", function (assert) {
+
+    function key(element, name) {
+        element.dispatchEvent(new KeyboardEvent('keydown', {'key': name}));
+    }
+
+    document.getElementById('qunit-fixture').innerHTML = '<div class="slider"></div>';
+
+    var slider = document.getElementById('qunit-fixture').querySelector('.slider');
+
+    noUiSlider.create(slider, {
+        start: [20, 40],
+        behaviour: 'fixed',
+        step: 1,
+        range: {
+            'min': 0,
+            'max': 100
+        }
+    });
+
+    var handle0 = slider.querySelector('[data-handle="0"]');
+    var handle1 = slider.querySelector('[data-handle="1"]');
+
+    assert.deepEqual(slider.noUiSlider.get(), ['20.00', '40.00']);
+
+    for (var i = 0; i < 5; i++) {
+        key(handle0, 'ArrowRight');
+    }
+    assert.deepEqual(slider.noUiSlider.get(), ['25.00', '45.00'], "ArrowRight moves the whole range");
+
+    for (var j = 0; j < 10; j++) {
+        key(handle1, 'ArrowLeft');
+    }
+    assert.deepEqual(slider.noUiSlider.get(), ['15.00', '35.00'], "ArrowLeft on the upper handle moves the whole range");
+
+    for (var k = 0; k < 100; k++) {
+        key(handle0, 'ArrowRight');
+    }
+    assert.deepEqual(slider.noUiSlider.get(), ['80.00', '100.00'], "The range stops at the maximum without changing the distance");
+
+    key(handle1, 'Home');
+    assert.deepEqual(slider.noUiSlider.get(), ['0.00', '20.00'], "Home moves the whole range to the minimum");
+
+    key(handle0, 'End');
+    assert.deepEqual(slider.noUiSlider.get(), ['80.00', '100.00'], "End moves the whole range to the maximum");
+});
