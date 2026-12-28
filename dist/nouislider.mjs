@@ -50,7 +50,7 @@ function offset(elem, orientation) {
     var pageOffset = getPageOffset(doc);
     // getBoundingClientRect contains left scroll in Chrome on Android.
     // I haven't found a feature detection that proves this. Worst case
-    // scenario on mis-match: the 'tap' feature on horizontal sliders breaks.
+    // scenario on mismatch: the 'tap' feature on horizontal sliders breaks.
     if (/webkit.*Chrome.*Mobile/i.test(navigator.userAgent)) {
         pageOffset.x = 0;
     }
@@ -406,7 +406,7 @@ var Spectrum = /** @class */ (function () {
     };
     Spectrum.prototype.handleEntryPoint = function (index, value) {
         var percentage;
-        // Covert min/max syntax to 0 and 100.
+        // Convert min/max syntax to 0 and 100.
         if (index === "min") {
             percentage = 0;
         }
@@ -1690,6 +1690,39 @@ function scope(target, options, originalOptions) {
         else {
             // Home key
             to = options.spectrum.xVal[0];
+        }
+        // When the handles are fixed to each other, move the whole range so the distance between
+        // the handles is preserved (#1308). Without this the fixed margin rejects every move.
+        if (options.events.fixed && scope_HandleNumbers.length > 1) {
+            var lowest = Math.min.apply(null, scope_Values);
+            var highest = Math.max.apply(null, scope_Values);
+            var minValue = options.spectrum.xVal[0];
+            var maxValue = options.spectrum.xVal[options.spectrum.xVal.length - 1];
+            var shift_1 = to - scope_Values[handleNumber];
+            if (shift_1 < 0) {
+                shift_1 = Math.max(shift_1, minValue - lowest);
+            }
+            else {
+                shift_1 = Math.min(shift_1, maxValue - highest);
+            }
+            if (shift_1 === 0) {
+                return false;
+            }
+            var targets_1 = scope_Values.map(function (value) {
+                return value + shift_1;
+            });
+            // Move the leading handle first so the fixed margin never blocks the range.
+            var order = shift_1 > 0 ? scope_HandleNumbers.slice().reverse() : scope_HandleNumbers.slice();
+            order.forEach(function (handleIndex) {
+                setHandle(handleIndex, scope_Spectrum.toStepping(targets_1[handleIndex]), true, true);
+            });
+            scope_HandleNumbers.forEach(function (handleIndex) {
+                fireEvent("slide", handleIndex);
+                fireEvent("update", handleIndex);
+                fireEvent("change", handleIndex);
+                fireEvent("set", handleIndex);
+            });
+            return false;
         }
         setHandle(handleNumber, scope_Spectrum.toStepping(to), true, true);
         fireEvent("slide", handleNumber);
