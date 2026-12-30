@@ -186,3 +186,32 @@ QUnit.test("Keyboard support on a fixed slider", function (assert) {
     key(handle0, 'End');
     assert.deepEqual(slider.noUiSlider.get(), ['80.00', '100.00'], "End moves the whole range to the maximum");
 });
+
+QUnit.test("Keyboard steps reach a maximum that is not on the step grid", function (assert) {
+
+    document.getElementById('qunit-fixture').innerHTML = '<div class="slider"></div>';
+
+    var slider = document.getElementById('qunit-fixture').querySelector('.slider');
+
+    noUiSlider.create(slider, {
+        start: 100,
+        step: 40,
+        range: {
+            'min': 1,
+            'max': 100
+        }
+    });
+
+    var handle = slider.querySelector('[data-handle="0"]');
+
+    assert.deepEqual(slider.noUiSlider.get(), '100.00');
+
+    slider.noUiSlider.set(81);
+    assert.deepEqual(slider.noUiSlider.get(), '81.00');
+
+    handle.dispatchEvent(new KeyboardEvent('keydown', {'key': 'ArrowRight'}));
+    assert.deepEqual(slider.noUiSlider.get(), '100.00', "ArrowRight from the last full step reaches the maximum");
+
+    handle.dispatchEvent(new KeyboardEvent('keydown', {'key': 'ArrowLeft'}));
+    assert.deepEqual(slider.noUiSlider.get(), '81.00', "ArrowLeft returns to the previous step");
+});
