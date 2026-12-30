@@ -197,7 +197,12 @@ function getJ(value, arr) {
 }
 // (percentage) Input a value, find where, on a scale of 0-100, it applies.
 function toStepping(xVal, xPct, value) {
-    if (value >= xVal.slice(-1)[0]) {
+    var max = xVal.slice(-1)[0];
+    // A value that lands within floating-point noise of the range maximum is the
+    // maximum. A step that ends exactly on the top of the range can compute a
+    // value a hair below it (100 - 1e-14), which would otherwise be snapped back
+    // to the previous step, making the maximum unreachable from the keyboard.
+    if (value >= max - Math.abs(max - xVal[0]) * 1e-12) {
         return 100;
     }
     var j = getJ(value, xVal);
